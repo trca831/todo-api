@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>Home Page</title>
+
+  <style>
+    th, td {
+      padding: 5px;
+      text-align: center;
+    }
+
+    .add-book-button {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<h1>Book Catalog</h1>
+<!-- TODO Task 3.1 — Replace the placeholder row: th:each="book : ${books}" and th:text cells -->
+<table>
+  <tr>
+    <th>Title</th>
+    <th>Author</th>
+    <th>Genre</th>
+    <th>Number of Pages</th>
+    <th>Publication Date</th>
+    <th></th>
+    <th></th>
+  </tr>
+  <tr th:each="book : ${books}">
+    <td th:text="${book.getTitle()}"></td>
+    <td th:text="${book.getAuthor()}"></td>
+    <td th:text="${book.getGenre()}"></td>
+    <td th:text="${book.getNumberOfPages()}"></td>
+    <td th:text="${book.getPublishedDateFormatted()}"></td>
+    <td>
+      <a th:href="@{/edit-book-page/{id}(id=${book.id})}">Edit</a>
+    </td>
+  </tr>
+</table>
+
+<button class="add-book-button" onclick="window.location.href='/add-book-page'">Add Book</button>
+</body>
+</html>
