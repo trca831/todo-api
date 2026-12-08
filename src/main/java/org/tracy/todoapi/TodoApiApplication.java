@@ -2,11 +2,14 @@ package org.tracy.todoapi;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
 import java.util.Scanner;
 
 @SpringBootApplication
+@RestController
 public class TodoApiApplication {
 
     public static ArrayList<Task> tasks = new ArrayList<>();
@@ -29,7 +32,7 @@ public class TodoApiApplication {
 
             switch(choice){
                 case 1-> addTask(scanner);
-                // case 2-> viewTask();
+                case 2-> viewTasks();
                 case 3-> markTaskDone(scanner);
                 // case 4-> deleteTask(scanner);
                 case 0-> System.out.println("Good Bye!");
@@ -50,6 +53,7 @@ public class TodoApiApplication {
         System.out.println("Task added!");
     }
     //a method to view tasks
+
     private static void viewTasks(){
         //first check if task is empty
         if(tasks.isEmpty()){
