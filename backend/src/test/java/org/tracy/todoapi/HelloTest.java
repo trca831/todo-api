@@ -15,7 +15,7 @@ public class HelloTest {
     @Test
     void greetsGivenName(){
         hello controller = new hello();
-        String result = controller.hello(" Tracy!");
+        String result = controller.hello("Tracy!");
         assertEquals("Hello, Tracy!", result);
     }
 }
