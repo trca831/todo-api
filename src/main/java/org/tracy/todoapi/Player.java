@@ -1,7 +1,9 @@
 package org.tracy.todoapi;
 
 import java.io.Serializable;
+import jakarta.persistence.Embeddable;
 
+@Embeddable
 public class Player implements Comparable<Player>, Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -9,6 +11,9 @@ public class Player implements Comparable<Player>, Serializable {
     private String lastName;
     private int heightInInches;
     private boolean previousExperience;
+
+    protected Player() {
+    }
 
     public Player(String firstName, String lastName, int heightInInches, boolean previousExperience) {
         this.firstName = firstName;
