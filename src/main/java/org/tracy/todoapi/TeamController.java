@@ -1,56 +1,67 @@
 package org.tracy.todoapi;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @RestController
 public class TeamController {
 
-        private final List<Team> teams = new CopyOnWriteArrayList<>();
+    private final TeamRepository teamRepository;
+    private final List<Team> teams;
 
-        @GetMapping("/players")
-        public Player[] getPlayers() {
-            Player[] players = Players.load().clone();
-            Arrays.sort(players);
-            return players;
-        }
-        @GetMapping("/teams")
-        public List<Team> getTeams() {
-            return teams.stream().sorted().toList();
-        }
+    // PostgreSQL: Load saved teams when the app starts.
+    public TeamController(TeamRepository teamRepository) {
+        this.teamRepository = teamRepository;
+        this.teams = new CopyOnWriteArrayList<>(teamRepository.findAll());
+    }
 
-        @PostMapping("/teams")
-        public Team createTeam(@RequestParam("teamName") String teamName,
-                               @RequestParam("coachName") String coachName) {
-            Team team = new Team(teamName, coachName);
-            teams.add(team);
-            return team;
+    @GetMapping("/players")
+    public Player[] getPlayers() {
+        Player[] players = Players.load().clone();
+        Arrays.sort(players);
+        return players;
+    }
 
-        }
+    @GetMapping("/teams")
+    public List<Team> getTeams() {
+        return teams.stream().sorted().toList();
+    }
 
-        @GetMapping("/teams/by-name")
-        public Team chooseTeam(@RequestParam("teamName") String teamName) {
-            return findTeamByName(teamName);
-        }
-        private Team findTeamByName(String teamName) {
-            for (Team currentTeam : teams) {
-                if (currentTeam.getTeamName().equals(teamName)) {
-                    return currentTeam;
+    @PostMapping("/teams")
+    public Team createTeam(@RequestParam("teamName") String teamName,
+                           @RequestParam("coachName") String coachName) {
+        // PostgreSQL: Save the team before adding it to the in-memory list.
+        Team savedTeam = teamRepository.save(new Team(teamName, coachName));
+        teams.add(savedTeam);
+        return savedTeam;
+    }
 
-                }
+    @GetMapping("/teams/by-name")
+    public Team chooseTeam(@RequestParam("teamName") String teamName) {
+        return findTeamByName(teamName);
+    }
+
+    private Team findTeamByName(String teamName) {
+        for (Team currentTeam : teams) {
+            if (currentTeam.getTeamName().equals(teamName)) {
+                return currentTeam;
             }
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Team not found");
         }
 
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Team not found");
+    }
 
     @PostMapping("/teams/players")
     public synchronized Team addPlayerToTeam(
@@ -58,7 +69,9 @@ public class TeamController {
             @RequestParam("firstName") String firstName,
             @RequestParam("lastName") String lastName) {
 
-        Team team = findTeamByName(teamName);
+        Team cachedTeam = findTeamByName(teamName);
+        Team team = loadTeamForUpdate(cachedTeam);
+//        Team team = findTeamByName(teamName);
         Player selectedPlayer = findPlayerByName(firstName, lastName);
 
         for (Team currentTeam : teams) {
@@ -76,7 +89,8 @@ public class TeamController {
         }
 
         team.addSelectedPlayer(selectedPlayer);
-        return team;
+        return saveRoster(cachedTeam, team);
+//        return team;
     }
 
     private Player findPlayerByName(String firstName, String lastName) {
@@ -110,7 +124,9 @@ public class TeamController {
             @RequestParam("firstName") String firstName,
             @RequestParam("lastName") String lastName) {
 
-        Team team = findTeamByName(teamName);
+        Team cachedTeam = findTeamByName(teamName);
+        Team team = loadTeamForUpdate(cachedTeam);
+//        Team team = findTeamByName(teamName);
 
         Player playerToRemove = team.getPlayers().stream()
                 .filter(player -> hasName(player, firstName, lastName))
@@ -119,7 +135,8 @@ public class TeamController {
                         HttpStatus.NOT_FOUND, "Player not found on this team"));
 
         team.removeSelectedPlayer(playerToRemove);
-        return team;
+        return saveRoster(cachedTeam, team);
+//        return team;
     }
 
     @GetMapping("/teams/height-report")
@@ -151,7 +168,6 @@ public class TeamController {
         return groups;
     }
 
-
     @GetMapping("/teams/balance-report")
     public List<Map<String, Object>> getBalanceReport() {
         List<Map<String, Object>> report = new ArrayList<>();
@@ -178,5 +194,16 @@ public class TeamController {
         return report;
     }
 
+    //new methods
+    private Team loadTeamForUpdate(Team cachedTeam) {
+        return teamRepository.findById(cachedTeam.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Team not found"));
     }
 
+    private Team saveRoster(Team cachedTeam, Team updatedTeam) {
+        Team savedTeam = teamRepository.save(updatedTeam);
+        teams.set(teams.indexOf(cachedTeam), savedTeam);
+        return savedTeam;
+    }
+}

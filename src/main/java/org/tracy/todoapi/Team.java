@@ -3,15 +3,46 @@ package org.tracy.todoapi;
 import java.util.HashSet;
 import java.util.Set;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+//import jakarta.persistence.Transient;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+
+@Entity
+@Table(name = "teams")
 public class Team implements Comparable<Team> {
     private String mTeamName;
     private String mCoachName;
-    private Set<Player> mPlayers;
+
+//    @Transient
+//    private Set<Player> mPlayers = new HashSet<>();
+@ElementCollection(fetch = FetchType.EAGER)
+@CollectionTable(
+        name = "team_players",
+        joinColumns = @JoinColumn(name = "team_id")
+)
+private Set<Player> mPlayers = new HashSet<>();
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    protected Team() {}
 
     public Team(String teamName, String coachName) {
         mTeamName = teamName;
         mCoachName = coachName;
-        mPlayers = new HashSet<Player>();
+//        mPlayers = new HashSet<Player>();
+    }
+
+    Long getId() {
+        return id;
     }
 
     public String getTeamName() {
